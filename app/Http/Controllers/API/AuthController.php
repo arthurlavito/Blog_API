@@ -14,19 +14,20 @@ class AuthController extends Controller
     public function register(Request $request)
 {
     $request->validate([
-        'name'     => 'required|string|max:255',
-        'email'    => 'required|email|unique:users,email',
-        'password' => 'required|min:8|confirmed',
-        'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        'name'            => 'required|string|max:255',
+        'email'           => 'required|email|unique:users,email',
+        'password'        => 'required|min:8|confirmed',
+        'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:3048',
     ]);
 
     $user = User::create([
         'name'     => $request->name,
         'email'    => $request->email,
         'password' => bcrypt($request->password),
+        'role'     => 'reader', // ← Explicit + safe
     ]);
 
-    // Handle profile picture on registration
+    // Profile picture
     if ($request->hasFile('profile_picture')) {
         $path = $request->file('profile_picture')->store('profiles', 'public');
         $user->profile_picture = $path;
@@ -36,17 +37,13 @@ class AuthController extends Controller
     $token = $user->createToken('auth_token')->plainTextToken;
 
     return response()->json([
-        'message' => 'Registration successful',
-        'user' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'profile_picture' => $user->profile_picture
-                ? asset('storage/' . $user->profile_picture)
-                : null,
-        ],
+        'message'      => 'Registration successful',
+        'user'         => $user->only(['id', 'name', 'email', 'role', 'profile_picture']),
+        'profile_picture_url' => $user->profile_picture
+            ? asset('storage/' . $user->profile_picture)
+            : null,
         'access_token' => $token,
-        'token_type' => 'Bearer',
+        'token_type'   => 'Bearer',
     ], 201);
 }
 

@@ -115,7 +115,12 @@ class BlogCategoryController extends Controller
         ], 404);
     }
 
-   
+    if ($category->posts()->exists()) {
+        return response()->json([
+            'status'  => 'Fail',
+            'message' => 'Cannot delete category that has posts. Delete or move posts first.',
+        ], 409);
+    }
 
     $category->delete();
 
